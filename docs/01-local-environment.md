@@ -47,21 +47,30 @@ this project needs.
 
 ## Disk budget
 
-| Item | Location | Size |
-|---|---|---:|
-| `uv` binary | `D:\tools\uv` | ~40 MB |
-| Python 3.12 (installed by uv) | `D:\tools\python` | ~150 MB |
-| uv package cache | `D:\.uv-cache` | 1.0–2.5 GB |
-| Project `.venv` | project folder | 600 MB – 1.2 GB |
-| Tesseract + `eng` + `por` data | `D:\tools\tesseract` | ~150 MB |
-| Source PDFs (10 manuals) | `data/raw/` | 100–400 MB |
-| `node_modules` (Next.js) | `web/` | 400–700 MB |
-| `.next` build + cache | `web/` | 200–500 MB |
-| Git repository + history | project folder | ~100 MB |
-| **Total** | | **≈ 3.5 – 6 GB** |
+Measured after Phase 0, not estimated:
 
-Reserve **30 GB on D:** for the project plus caches and room to grow. Nothing touches C: beyond
-what Windows and the already-installed Node.js occupy today.
+| Item | Location | Size | |
+|---|---|---:|---|
+| `uv` binary | `D:\tools\uv` | 73.3 MB | measured |
+| Python 3.12.13 | `D:\tools\python` | 61.8 MB | measured |
+| uv package cache | `D:\.uv-cache` | 140.6 MB | measured (61 packages) |
+| Project `.venv` | project folder | 132.2 MB | measured — mostly hardlinks into the cache, so real disk use is well below the sum |
+| uv Python shims | `C:\Users\mirap\.local\bin` | ~0 MB | measured — the only thing uv put on C: |
+| **Phase 0 subtotal** | | **≈ 408 MB** | |
+| Tesseract + `eng` + `por` | `D:\tools\tesseract` | ~150 MB | estimate |
+| Source PDFs (10 manuals) | `data/raw/` | 100–400 MB | estimate |
+| `node_modules` (Next.js) | `web/` | 400–700 MB | estimate |
+| `.next` build + cache | `web/` | 200–500 MB | estimate |
+| Git repository + history | project folder | ~100 MB | estimate |
+| **Projected total** | | **≈ 1.4 – 2.3 GB** | |
+
+That is roughly a third of the original 3.5–6 GB estimate. The gap is uv's hardlinking: packages
+are linked from the shared cache into `.venv` rather than copied, so the two figures overlap
+heavily instead of adding up. This is also why project and `UV_CACHE_DIR` must share a drive —
+hardlinks cannot cross volumes, and uv would silently fall back to copying.
+
+Reserve **10 GB on D:** for the project plus room to grow. C: is untouched beyond a handful of
+kilobytes of shims, which are unused here (`uv run python` is used instead of a bare `python`).
 
 ---
 

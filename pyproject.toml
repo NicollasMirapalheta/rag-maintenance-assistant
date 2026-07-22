@@ -36,7 +36,9 @@ dev = [
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
     "pytest-cov>=6.0",
-    "httpx>=0.28",                # async test client for FastAPI
+    # Starlette's TestClient backend. httpx is deprecated for this role and emits a
+    # warning on every run; httpx still arrives transitively via the provider SDKs.
+    "httpx2>=2.7.0",
     "ruff>=0.8",
 ]
 
