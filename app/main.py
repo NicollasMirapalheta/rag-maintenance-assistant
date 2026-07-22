@@ -1,22 +1,15 @@
 """FastAPI application entrypoint."""
 
-import asyncio
 import contextlib
-import sys
 from collections.abc import AsyncIterator
 
 import structlog
 from fastapi import FastAPI
 
+# Importing db also installs the Windows selector event loop policy - see app/db.py.
 from app import __version__, db
 from app.config import settings
-
-# psycopg's async mode cannot run on Windows' default ProactorEventLoop; it raises
-# rather than degrading, so every query fails. Affects local development only - the
-# Linux deployment already uses a selector loop. Must run before any loop is created,
-# which is why it sits at import time rather than in a startup hook.
-if sys.platform == "win32":
-    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+from app.routers import ask
 
 logger = structlog.get_logger()
 
@@ -49,6 +42,8 @@ app = FastAPI(
     version=__version__,
     lifespan=lifespan,
 )
+
+app.include_router(ask.router)
 
 
 @app.get("/health", tags=["ops"])

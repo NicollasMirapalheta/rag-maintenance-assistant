@@ -40,6 +40,7 @@ dev = [
     # warning on every run; httpx still arrives transitively via the provider SDKs.
     "httpx2>=2.7.0",
     "ruff>=0.8",
+    "reportlab>=5.0.0",
 ]
 
 [build-system]

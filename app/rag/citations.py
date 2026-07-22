@@ -22,6 +22,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+_PARAGRAPH_BREAK = re.compile(r"\n\s*\n")
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+")
 
 
@@ -52,9 +53,19 @@ class ResolvedCitation:
 
 
 def _split_sentences(text: str) -> list[str]:
-    """Split into citation-sized blocks. Never returns an empty list for non-blank text."""
-    sentences = [s.strip() for s in _SENTENCE_BREAK.split(text) if s.strip()]
-    return sentences or [text.strip()]
+    """Split into citation-sized blocks. Never returns an empty list for non-blank text.
+
+    Paragraphs are split before sentences. A section heading carries no terminal
+    punctuation, so sentence splitting alone would leave it fused to the sentence
+    below it and every citation there would open with the heading.
+    """
+    blocks: list[str] = []
+    for paragraph in _PARAGRAPH_BREAK.split(text):
+        stripped = paragraph.strip()
+        if not stripped:
+            continue
+        blocks.extend(s.strip() for s in _SENTENCE_BREAK.split(stripped) if s.strip())
+    return blocks or [text.strip()]
 
 
 def build_document(chunk: SourceChunk) -> dict:

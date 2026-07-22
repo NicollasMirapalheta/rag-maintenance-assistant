@@ -81,6 +81,15 @@ def test_title_omits_section_when_absent():
     assert build_document(bare)["title"] == "manual.pdf p.47"
 
 
+def test_heading_becomes_its_own_block_not_glued_to_the_next_sentence():
+    """A heading has no terminal punctuation, so sentence splitting alone keeps it
+    fused to the sentence below and every citation there opens with the heading."""
+    document = build_document(chunk(content="7.1 Lubrication\n\nReplace every 4000 hours."))
+    texts = [b["text"] for b in document["source"]["content"]]
+
+    assert texts == ["7.1 Lubrication", "Replace every 4000 hours."]
+
+
 def test_content_without_sentence_punctuation_still_yields_a_block():
     document = build_document(chunk(content="TORQUE SPECIFICATIONS TABLE"))
     assert document["source"]["content"] == [

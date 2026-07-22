@@ -11,7 +11,9 @@ period, which is already a documented caveat of the free tier.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import sys
 from collections.abc import AsyncIterator
 
 import structlog
@@ -19,6 +21,14 @@ from pgvector.psycopg import register_vector_async
 from psycopg_pool import AsyncConnectionPool
 
 from app.config import settings
+
+# psycopg's async mode cannot run on Windows' default ProactorEventLoop; it raises
+# rather than degrading, so every query fails with an error that points nowhere near
+# the cause. Local development only - Linux deployments already use a selector loop.
+# Lives here rather than in an entrypoint so that every consumer of the database
+# (the API, the ingestion CLI, tests) gets it by importing this module.
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 logger = structlog.get_logger()
 
