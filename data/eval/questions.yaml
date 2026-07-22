@@ -1,0 +1,54 @@
+# Evaluation set — the ground truth for every metric in the README.
+#
+# Filled in during Phase 2 (once the corpus exists) and used from Phase 3 onward
+# to calibrate SCORE_FLOOR and to measure recall@k and MRR.
+#
+# Target: 15-20 entries, of which roughly a quarter are `expected_found: false`.
+# Without negative cases the correct-refusal rate cannot be measured, and the
+# anti-hallucination rule is an untested claim.
+#
+# Schema
+# ------
+#   id              stable identifier; never reuse after deletion
+#   question        asked verbatim against POST /ask
+#   expected_found  false = the answer is NOT in the corpus; the system must refuse
+#   expected_file   source filename (omit when expected_found is false)
+#   expected_pages  list of acceptable page numbers — a fact may appear in a table
+#                   and again in a summary; retrieving either counts as a hit
+#   note            why this question is in the set; keep it short
+
+questions:
+  # --- Template — replace once the corpus is chosen -------------------------
+  - id: q001
+    question: "What is the coupling bolt tightening torque for the W22 motor frame 100L?"
+    expected_found: true
+    expected_file: "PLACEHOLDER.pdf"
+    expected_pages: [0]
+    note: "Exact numeric lookup — the core use case."
+
+  - id: q002
+    question: "What does fault code E-041 mean and what is the recommended action?"
+    expected_found: true
+    expected_file: "PLACEHOLDER.pdf"
+    expected_pages: [0]
+    note: "Table lookup; likely OCR if the manual is scanned."
+
+  - id: q003
+    question: "How often should the lubricant be replaced under continuous duty?"
+    expected_found: true
+    expected_file: "PLACEHOLDER.pdf"
+    expected_pages: [0]
+    note: "Paraphrase — wording differs from the manual, so keyword search would miss it."
+
+  # --- Negative cases: the system must refuse -------------------------------
+  - id: q101
+    question: "What is the capital of France?"
+    expected_found: false
+    note: "Entirely outside the domain. The clearest possible refusal case."
+
+  - id: q102
+    question: "What is the warranty period for this equipment in Brazil?"
+    expected_found: false
+    note: >
+      Plausible and on-topic, but absent from the corpus. Harder than q101:
+      this is where a model is tempted to answer from prior knowledge.

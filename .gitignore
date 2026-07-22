@@ -1,0 +1,41 @@
+# --- Secrets -----------------------------------------------------------------
+# In the first commit, not later: a secret that reaches Git history stays there
+# even after the file is cleaned.
+.env
+.env.local
+.env.*.local
+*.pem
+
+# --- Python ------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/
+
+# --- Corpus ------------------------------------------------------------------
+# Source PDFs are large and often redistributable only by link.
+# data/eval/ IS committed — the evaluation set is part of the project.
+data/raw/
+!data/raw/.gitkeep
+
+# --- Node / Next.js ----------------------------------------------------------
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+
+# --- Editors / OS ------------------------------------------------------------
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+*.swp

@@ -1,0 +1,80 @@
+[project]
+name = "rag-maintenance-assistant"
+version = "0.1.0"
+description = "RAG API that answers technical questions about industrial equipment manuals, with verified source-and-page citations and multi-provider LLM fallback."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+authors = [{ name = "Nicollas Mirapalheta" }]
+
+dependencies = [
+    # API
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "python-multipart>=0.0.12",   # required by FastAPI for multipart file upload
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    # Database
+    "psycopg[binary,pool]>=3.2",  # v3, not psycopg2 — native async
+    "pgvector>=0.3",              # registers the `vector` type with psycopg
+    # LLM providers
+    "anthropic>=0.40",            # generation (primary)
+    "openai>=1.55",               # embeddings + generation (fallback)
+    "tiktoken>=0.8",              # tokenizer for text-embedding-3-small — see docs/00
+    # PDF and OCR
+    "pdfplumber>=0.11",           # text + layout extraction
+    "pypdfium2>=4.30",            # page rasterization; no external binary (see docs/00)
+    "pytesseract>=0.3.13",        # wrapper — requires the Tesseract binary
+    "pillow>=11.0",
+    # Ops
+    "structlog>=24.4",
+    "pyyaml>=6.0",                # evaluation set
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "httpx>=0.28",                # async test client for FastAPI
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app", "ingestion"]
+
+# ---------------------------------------------------------------------------
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "B",        # bugbear
+    "UP",       # pyupgrade
+    "ASYNC",    # async antipatterns
+    "S",        # bandit (security)
+    "RUF",
+]
+ignore = [
+    "S101",  # assert — fine in tests
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106"]  # hardcoded test credentials
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+    "integration: hits a real database or a real provider API (deselect with -m 'not integration')",
+]

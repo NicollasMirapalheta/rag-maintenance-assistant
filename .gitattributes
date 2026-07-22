@@ -1,0 +1,17 @@
+# Normalize line endings. Development happens on Windows, deployment runs on
+# Linux — without this, LF/CRLF churn shows up as phantom diffs and can break
+# shell scripts inside the container.
+* text=auto eol=lf
+
+# Never touch binaries.
+*.pdf   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.ico   binary
+*.woff  binary
+*.woff2 binary
+
+# Lockfiles are generated — collapse them in diffs and exclude from language stats.
+uv.lock           linguist-generated=true -diff
+package-lock.json linguist-generated=true -diff
