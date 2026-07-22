@@ -7,9 +7,13 @@
 #   docker compose up -d
 #   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/rag
 
+# Version note: matches the PostgreSQL 18 that Neon provisions, for dev/prod parity.
+# The schema is compatible with 17 as well. This compose path is untested on the
+# development machine, which has no Docker installed - see docs/01.
+
 services:
   db:
-    image: pgvector/pgvector:pg17
+    image: pgvector/pgvector:pg18
     container_name: rag-postgres
     environment:
       POSTGRES_USER: postgres

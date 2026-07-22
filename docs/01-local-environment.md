@@ -188,11 +188,39 @@ Verify: `& "D:\tools\tesseract\tesseract.exe" --list-langs` should list `eng` an
 
 ### Step 4 — Database (Neon)
 
-1. Free account at `neon.tech`, create a project, pick the nearest region.
-2. Copy the connection string (`postgresql://user:pass@host/db?sslmode=require`).
-3. In Neon's SQL editor, run the contents of `sql/schema.sql` (it starts with
-   `CREATE EXTENSION IF NOT EXISTS vector;`).
-4. Store the string in `.env` — which is gitignored. `.env.example` with empty keys is committed.
+1. Free account at `neon.tech`, create a project on **AWS**, region **US East (N. Virginia,
+   `us-east-1`)**.
+
+   Not the nearest region to you — the nearest region to the *backend*. A `/ask` makes one
+   browser-to-backend hop but several backend-to-database round trips, so app-to-database
+   latency is what multiplies. Render and Railway have no South America region, and US East is
+   also close to the Anthropic and OpenAI endpoints, where the real time goes (LLM call 1–2 s
+   versus a single-digit-millisecond vector search).
+
+   During development the backend runs locally in Brazil. **Measured round-trip latency to
+   `us-east-1` is 159 ms median** — higher than the 120 ms first estimated. Negligible next to a
+   1–2 s LLM call, but decisive for ingestion: inserting 4,000 chunks one at a time would take
+   over ten minutes of pure network wait. Inserts are batched, which is the correct
+   implementation regardless.
+
+   **Neon projects are region-locked** — changing this later means a new project and a migration.
+
+2. Copy the connection string, with the **"Connection pooling" toggle off** — you want the host
+   *without* `-pooler` in it. Neon's pooler is PgBouncer in transaction mode, and psycopg3 starts
+   using prepared statements automatically once a query repeats; the two break each other, and
+   only under load. The backend runs its own connection pool, so Neon's is redundant here.
+3. Apply `sql/schema.sql` — paste it into Neon's SQL editor, or execute it from the application
+   environment. It is idempotent either way.
+4. Store the string in `.env`, which is gitignored. `.env.example` with empty keys is committed.
+
+**What Neon actually provisions:** PostgreSQL 18 (18.4 at the time of writing) with pgvector
+0.8.1 — not the 17 originally assumed. The repository's `docker-compose.yml` targets
+`pgvector/pgvector:pg18` to match; the schema is compatible with 17 as well.
+
+**Windows-only trap, already handled:** psycopg's async mode cannot run on Python's default
+`ProactorEventLoop`. It raises rather than degrading, so every query fails and the error message
+points nowhere near the cause. `app/main.py` switches to the selector loop at import time behind
+a platform check; Linux deployments are unaffected. Recorded here because the symptom is opaque.
 
 ### Step 5 — API keys
 

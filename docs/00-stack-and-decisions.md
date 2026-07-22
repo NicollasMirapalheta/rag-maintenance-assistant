@@ -7,7 +7,7 @@
 | Backend | **Python 3.12** | The role requires FastAPI; Python is not a choice here |
 | API | **FastAPI + Uvicorn** | Explicit job requirement |
 | Frontend | **Next.js 15 (App Router) + TypeScript** | Plays to existing strength, makes the project demoable |
-| Database | **PostgreSQL 17 + pgvector 0.8** | Satisfies "relational databases / SQL" and the vector store with one piece of infrastructure |
+| Database | **PostgreSQL 18 + pgvector 0.8** | Satisfies "relational databases / SQL" and the vector store with one piece of infrastructure |
 | Embeddings | **OpenAI `text-embedding-3-small`** | Anthropic has **no** embeddings endpoint (see below) |
 | Generation | **Claude Sonnet 5** (primary) → **OpenAI GPT** (fallback) | Multi-provider fallback is an acceptance criterion |
 | Package manager | **uv** | Fast, single binary, deterministic lockfile, installs Python itself |

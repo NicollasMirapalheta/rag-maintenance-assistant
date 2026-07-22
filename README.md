@@ -46,7 +46,7 @@ page number for every claim — and refuses explicitly when the manuals do not c
                           chunk (700 tok, page-bounded) ──► OpenAI embeddings
                                     │
                                     ▼
-                    PostgreSQL 17 + pgvector — HNSW cosine index
+                    PostgreSQL 18 + pgvector — HNSW cosine index
                                     │
    question ──► POST /ask ──────────┤ top-k
                                     ▼
@@ -69,7 +69,7 @@ Design reasoning, including rejected alternatives, is in [`docs/`](docs/).
 | Layer | Choice |
 |---|---|
 | API | Python 3.12, FastAPI, Uvicorn |
-| Vector store | PostgreSQL 17 + pgvector 0.8 (HNSW, cosine) |
+| Vector store | PostgreSQL 18 + pgvector 0.8 (HNSW, cosine) |
 | Embeddings | OpenAI `text-embedding-3-small` (1536 dims) |
 | Generation | Anthropic `claude-sonnet-5` → OpenAI fallback |
 | PDF / OCR | pdfplumber, pypdfium2, Tesseract |

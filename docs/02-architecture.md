@@ -13,7 +13,7 @@
                                        │  batch embed (OpenAI)
                                        ▼
                     ┌──────────────────────────────────┐
-                    │  PostgreSQL 17 + pgvector 0.8    │
+                    │  PostgreSQL 18 + pgvector 0.8    │
                     │  documents / chunks(vector 1536) │
                     │  HNSW cosine index               │
                     └──────────────┬───────────────────┘

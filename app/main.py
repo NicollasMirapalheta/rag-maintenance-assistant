@@ -3,11 +3,22 @@
 Phase 0: health check only. Ingestion and /ask arrive in Phases 1-2.
 """
 
+import asyncio
+import sys
+
+import psycopg
 import structlog
 from fastapi import FastAPI
 
 from app import __version__
 from app.config import settings
+
+# psycopg's async mode cannot run on Windows' default ProactorEventLoop; it raises
+# rather than degrading, so every query fails. Affects local development only - the
+# Linux deployment already uses a selector loop. Must run before any loop is created,
+# which is why it sits at import time rather than in a startup hook.
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 logger = structlog.get_logger()
 
@@ -25,8 +36,6 @@ async def _check_database() -> str:
     """Report database reachability without raising — /health must always answer."""
     if not settings.database_url:
         return "not_configured"
-
-    import psycopg
 
     try:
         conn = await psycopg.AsyncConnection.connect(settings.database_url, connect_timeout=5)
