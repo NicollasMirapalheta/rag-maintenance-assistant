@@ -39,6 +39,33 @@ criterion ("commits spread out, not a single dump").
 
 ---
 
+## Current status
+
+Last updated after the citations module landed. Seven commits, 44 tests passing.
+
+| Phase | State | Notes |
+|---|---|---|
+| 0 — Setup | **Done** | uv, Python 3.12, 64 deps locked, CI config, Neon live, `/health` green |
+| 1 — Vertical slice | **~40%** | Chunker and citations built; blocked on an embedding provider |
+| 2 — Real ingestion | **~25%** | Chunker done; extraction, OCR and CLI not started |
+| 3 — Citations | **~60%** | Core module built and verified against the live API; needs wiring and the score floor |
+| 4 — Reliability & API | **~10%** | `/health` only |
+| 5 — Evaluation | Not started | |
+| 6 — Frontend | Not started | |
+| 7 — Deploy | Not started | |
+
+Work has run deeper than the phase order, deliberately: whatever was unblocked got built. That
+puts Phase 3 — the hard part, and the differentiator — largely ahead of Phase 1's plumbing.
+
+**Built and tested:** `app/config.py`, `app/main.py`, `ingestion/chunk.py` (23 tests),
+`app/rag/citations.py` (17 tests), `sql/schema.sql` applied and verified.
+
+**Not started:** `app/db.py`, `ingestion/extract.py`, `ingestion/ocr.py`, `ingestion/cli.py`,
+`app/rag/embed.py`, `app/rag/retrieve.py`, `app/rag/generate.py`, `app/routers/`, frontend, deploy.
+
+**Blocking:** an embeddings provider (see [04-open-decisions.md](04-open-decisions.md)), one source
+PDF, and the GitHub repository.
+
 ## Revised phases
 
 ### Phase 0 — Setup *(1 day)*
