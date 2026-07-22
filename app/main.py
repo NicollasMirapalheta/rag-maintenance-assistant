@@ -1,16 +1,14 @@
-"""FastAPI application entrypoint.
-
-Phase 0: health check only. Ingestion and /ask arrive in Phases 1-2.
-"""
+"""FastAPI application entrypoint."""
 
 import asyncio
+import contextlib
 import sys
+from collections.abc import AsyncIterator
 
-import psycopg
 import structlog
 from fastapi import FastAPI
 
-from app import __version__
+from app import __version__, db
 from app.config import settings
 
 # psycopg's async mode cannot run on Windows' default ProactorEventLoop; it raises
@@ -22,6 +20,26 @@ if sys.platform == "win32":
 
 logger = structlog.get_logger()
 
+
+@contextlib.asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Own the connection pool for the process lifetime.
+
+    Opening per request would pay a TLS handshake on top of ~159 ms of round-trip
+    latency every time. Startup tolerates an unreachable database so the service can
+    boot and report its own degradation through /health rather than crash-looping.
+    """
+    if settings.database_url:
+        try:
+            await db.open_pool()
+        except Exception as exc:
+            logger.error("db_pool_open_failed", error=str(exc))
+    try:
+        yield
+    finally:
+        await db.close_pool()
+
+
 app = FastAPI(
     title="Industrial Maintenance RAG Assistant",
     description=(
@@ -29,37 +47,21 @@ app = FastAPI(
         "in the indexed documents, with source and page citations verified by the API."
     ),
     version=__version__,
+    lifespan=lifespan,
 )
-
-
-async def _check_database() -> str:
-    """Report database reachability without raising — /health must always answer."""
-    if not settings.database_url:
-        return "not_configured"
-
-    try:
-        conn = await psycopg.AsyncConnection.connect(settings.database_url, connect_timeout=5)
-        async with conn:
-            async with conn.cursor() as cur:
-                await cur.execute("SELECT 1")
-                await cur.fetchone()
-    except Exception as exc:
-        logger.warning("database_health_check_failed", error=str(exc))
-        return "unreachable"
-    return "ok"
 
 
 @app.get("/health", tags=["ops"])
 async def health() -> dict:
     """Liveness plus dependency reachability.
 
-    `providers` reports whether credentials are present, not whether they are valid —
+    `providers` reports whether credentials are present, not whether they are valid -
     validating them would cost a billable API call on every health check.
     """
     return {
         "status": "ok",
         "version": __version__,
-        "database": await _check_database(),
+        "database": await db.healthcheck(),
         "providers": {
             "anthropic": bool(settings.anthropic_api_key),
             "openai": bool(settings.openai_api_key),

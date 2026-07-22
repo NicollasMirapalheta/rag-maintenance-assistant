@@ -23,9 +23,24 @@ def test_health_reports_version_and_status():
 
 
 def test_health_reports_a_known_database_state():
-    """Must answer even with no DATABASE_URL configured — /health never raises."""
+    """Must answer in every configuration — /health never raises.
+
+    This bare client does not run the lifespan, so the pool is never opened; the
+    expected value here is "not_started". See test_health_integration.py for the
+    started-up path.
+    """
     body = client.get("/health").json()
-    assert body["database"] in {"ok", "not_configured", "unreachable"}
+    assert body["database"] in {"ok", "not_configured", "not_started", "unreachable"}
+
+
+def test_health_distinguishes_unstarted_pool_from_unreachable_database():
+    """A missing lifespan and a dead database are different problems.
+
+    Reporting both as "unreachable" sends someone to debug the network when the
+    actual cause is startup wiring.
+    """
+    body = client.get("/health").json()
+    assert body["database"] == "not_started"
 
 
 def test_health_reports_provider_credential_presence():
