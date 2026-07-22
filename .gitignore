@@ -23,7 +23,10 @@ build/
 # --- Corpus ------------------------------------------------------------------
 # Source PDFs are large and often redistributable only by link.
 # data/eval/ IS committed — the evaluation set is part of the project.
-data/raw/
+# Note: `data/raw/*`, not `data/raw/` — Git cannot re-include a file inside an
+# excluded directory, so the trailing-slash form would silently drop .gitkeep
+# and the folder would not exist on a fresh clone.
+data/raw/*
 !data/raw/.gitkeep
 
 # --- Node / Next.js ----------------------------------------------------------
