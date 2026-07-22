@@ -191,11 +191,57 @@ text and becomes **an API-resolved reference to a span of material you supplied*
    actually in that query's top-k. Impossible with model-written citations.
 3. A truthful README claim that citations are verified rather than generated.
 
-> ⚠️ **Confirm the exact payload shape** for a `document` block with a custom content source
-> against the Citations documentation page before implementing — the `source` structure for custom
-> content was not spelled out in the reference material available, and API fields are not worth
-> guessing. The mechanism (enable per block; receive a `citations` array with `cited_text` plus a
-> location) is confirmed.
+### Verified payload shape
+
+Probed against the live API rather than inferred. Each retrieved chunk is sent as:
+
+```python
+{
+    "type": "document",
+    "source": {"type": "content", "content": [{"type": "text", "text": sentence}, ...]},
+    "title": "manual.pdf p.47 - 6.3 Coupling assembly",
+    "citations": {"enabled": True},
+}
+```
+
+The response comes back split into multiple `text` blocks. Blocks that make a factual claim carry
+a `citations` array of `content_block_location` entries:
+
+```json
+{
+  "type": "content_block_location",
+  "document_index": 0,
+  "start_block_index": 2,
+  "end_block_index": 3,
+  "cited_text": "Apply a torque of 45 N.m to the coupling bolts following a cross pattern.",
+  "document_title": "manual.pdf p.47"
+}
+```
+
+`document_index` is the position among the document blocks sent, which is why
+`build_user_content` puts documents first and the question last — `chunks[i]` must stay aligned
+with the i-th document.
+
+### Granularity follows the blocks you send — this is the non-obvious part
+
+Sending a chunk as **one** text block returns the **entire chunk** as `cited_text`. Too coarse to
+highlight: a five-sentence chunk cited for a single torque value returns all five sentences.
+
+Sending it as **one block per sentence** returns the individual sentence, with
+`start_block_index`/`end_block_index` identifying exactly which. Measured, same chunk, same
+question:
+
+| Blocks sent | `cited_text` returned |
+|---|---|
+| 1 block (whole chunk) | all 5 sentences |
+| 1 block per sentence | `"Apply a torque of 45 N.m…"` — just that sentence |
+
+So `build_document` splits on sentence boundaries. The cost is a handful of extra block
+delimiters per chunk; the gain is that the UI can highlight the exact sentence a claim came from,
+and a test can assert a citation resolves to a chunk that was genuinely in the top-k.
+
+The refusal path was verified in the same probe: asked a question outside the supplied documents,
+the model returned `NOT_FOUND_IN_MANUALS` verbatim.
 
 > ⚠️ **Citations are incompatible with structured outputs** (`output_config.format`) — the
 > combination returns 400. Pick one. For this project **citations win**: they are the
