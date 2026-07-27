@@ -19,6 +19,7 @@ from app.db import close_pool, open_pool
 from app.rag.embed import OpenAIEmbeddings
 from ingestion.chunk import chunk_pages
 from ingestion.extract import extract, sha256_of
+from ingestion.ocr import load_ocr
 from ingestion.store import find_by_sha256, store
 
 logger = structlog.get_logger()
@@ -28,21 +29,6 @@ def find_pdfs(target: Path) -> list[Path]:
     if target.is_dir():
         return sorted(target.glob("*.pdf"))
     return [target] if target.suffix.lower() == ".pdf" else []
-
-
-def load_ocr():
-    """Return an OCR callable, or None when Tesseract is unavailable.
-
-    Missing OCR is not fatal: pages without a text layer are kept and simply yield
-    little content. Failing the whole run over it would block ingesting digital PDFs
-    on a machine that happens to lack the binary.
-    """
-    try:
-        from ingestion.ocr import ocr_image
-    except ImportError:
-        logger.warning("ocr_unavailable", reason="ingestion.ocr not importable")
-        return None
-    return ocr_image
 
 
 async def ingest_one(path: Path, provider: OpenAIEmbeddings, ocr, force: bool) -> None:
@@ -89,7 +75,12 @@ async def run(target: Path, force: bool) -> int:
         return 1
 
     provider = OpenAIEmbeddings()
+
+    # Probed once, before any file is opened: a missing binary should be visible in
+    # the first line of output, not discovered on page 40 of a 200-page scan.
     ocr = load_ocr()
+    if ocr is None:
+        print("  note: Tesseract unavailable - scanned pages will yield little text")
 
     await open_pool()
     try:

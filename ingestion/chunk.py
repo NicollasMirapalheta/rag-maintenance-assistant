@@ -27,11 +27,29 @@ DEFAULT_TARGET_TOKENS = 700
 DEFAULT_OVERLAP_TOKENS = 100
 CHUNK_SEPARATOR = "\n\n"
 
+# A chunk shorter than this is a figure caption or a stray label - "Fig. 3-4" was a
+# real one. It cannot answer a question, but it can still win a similarity contest
+# against a longer, better passage, so it is dropped rather than indexed.
+MIN_CHUNK_TOKENS = 24
+
 # Numbered headings are near-universal in technical manuals: "6.3 Coupling assembly".
 # The length and word-count limits below matter more than the number prefix: without
 # them, "45 N.m is the specified torque for this coupling..." reads as a heading.
-_HEADING = re.compile(r"^\d+(?:\.\d+){0,3}\.?\s+(\S.{0,58})$")
+#
+# The capture groups split the numbering from the title because the two are judged
+# differently: a dotted number ("6.3") is strong evidence on its own, a bare one
+# ("26") is almost none - see _title_is_plausible.
+_HEADING = re.compile(r"^(\d+(?:\.\d+){0,3})\.?\s+(\S.{0,58})$")
 _HEADING_MAX_WORDS = 8
+
+# A bare leading integer is the weak case. Every false positive found on the real
+# corpus had one - an Atlas Copco part number ("26 2022 2096 26"), a procedure step
+# ("1. Switch off the power supply."), a page footer, a troubleshooting row code
+# ("29 Liquid contaminants reduce the lubricant viscosity"). See
+# docs/06-corpus-dry-run.md. So an undotted number must earn its heading with a
+# title that also looks like one: short, or shouted in capitals.
+_UNDOTTED_MAX_WORDS = 4
+_UPPERCASE_SHARE = 0.6
 
 _PARAGRAPH_BREAK = re.compile(r"\n\s*\n")
 _SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+")
@@ -78,12 +96,43 @@ def _tokens_of(units: list[str]) -> int:
     return count_tokens(CHUNK_SEPARATOR.join(units)) if units else 0
 
 
+def _mostly_uppercase(title: str) -> bool:
+    letters = [c for c in title if c.isalpha()]
+    if not letters:
+        return False
+    return sum(c.isupper() for c in letters) / len(letters) >= _UPPERCASE_SHARE
+
+
+def _title_is_plausible(title: str, dotted: bool) -> bool:
+    """Judge the text after the number. See the constants above for the evidence."""
+    words = title.split()
+
+    if len(words) > _HEADING_MAX_WORDS:
+        return False
+
+    # No letters at all: a part number or a row of figures, never a section title.
+    if not any(c.isalpha() for c in title):
+        return False
+
+    # A trailing full stop marks a sentence, and a numbered sentence is a procedure
+    # step. Headings are labels; they do not punctuate.
+    if title.rstrip().endswith("."):
+        return False
+
+    if dotted:
+        return True
+
+    return len(words) <= _UNDOTTED_MAX_WORDS or _mostly_uppercase(title)
+
+
 def detect_heading(line: str) -> str | None:
     """Return the line if it looks like a numbered section heading."""
     match = _HEADING.match(line.strip())
     if not match:
         return None
-    if len(match.group(1).split()) > _HEADING_MAX_WORDS:
+
+    numbering, title = match.group(1), match.group(2)
+    if not _title_is_plausible(title, dotted="." in numbering):
         return None
     return line.strip()
 
@@ -179,7 +228,7 @@ def chunk_pages(
         def flush(units_to_emit: list[str], page: Page = page, title: str | None = None) -> None:
             nonlocal ordinal
             content = CHUNK_SEPARATOR.join(units_to_emit).strip()
-            if not content:
+            if not content or count_tokens(content) < MIN_CHUNK_TOKENS:
                 return
             chunks.append(
                 Chunk(
